@@ -1,5 +1,18 @@
 # bdscrub 1.0.0
 
+* Ranges and approximate amounts (17 December 2026): `bd_amount()` now
+  returns the midpoint of a range and the written amount of an approximate
+  value instead of `NA`, and `details = TRUE` has a new `type` column
+  (`"exact"`, `"approximate"`, `"range"`, `"at least"`, `"at most"`) so these
+  values can be tracked; a message counts them. Many more ways of writing
+  them are read, in English, Banglish and Bangla: "around 15k", "more or
+  less", "15k-ish", "prai", "anumanik", "kom beshi", "15 hajar er moto",
+  "between 10k and 12k", "15k +/- 2k", "15 theke 20 hajar porjonto", and open
+  ranges such as "25k+", "upto 50000", "20 hajarer beshi" or "10 hajar er
+  kom" (amount `NA`, the bound kept in `low` or `high`). Genitive endings
+  ("hajarer", "takar") are ignored. `bd_check()` counts ranges and
+  approximate amounts as valid, and `bd_clean()` adds a `<column>_amount_type`
+  column.
 * Below the district the package works with **thanas only** (8 November
   2026): there is no separate upazila level, column or data set. A rural
   thana has the same name and area as its upazila, so upazila names are read

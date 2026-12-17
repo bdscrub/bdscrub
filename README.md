@@ -33,7 +33,7 @@ No package can be installed on your computer? Download
 | Function | What it does |
 |---|---|
 | `bd_phone()` | mobile numbers in one format; several numbers per cell; operator |
-| `bd_amount()` | money amounts ("Tk 1,25,000", "1.5 lakh", Bangla); ranges with `details = TRUE` |
+| `bd_amount()` | money amounts ("Tk 1,25,000", "1.5 lakh", Bangla); ranges as midpoints, approximate and open ranges tracked by `type` |
 | `bd_number()` | plain numbers with Bangla digits and lakh grouping |
 | `bd_taka()` | write amounts with lakh and crore grouping |
 | `bd_digits()` | Bangla digits to English digits and back |
