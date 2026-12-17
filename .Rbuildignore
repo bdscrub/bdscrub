@@ -9,3 +9,4 @@
 ^tools$
 ^extras$
 ^CRAN-SUBMISSION$
+^README\.md$
