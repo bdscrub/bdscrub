@@ -53,6 +53,8 @@ original values stay available for checking:
 \itemize{
 \item \code{"phone"}, \code{"amount"}, \code{"number"}, \code{"district"}, \code{"division"},
 \code{"thana"}: one column \verb{<column><suffix>};
+\item \code{"amount"} also: \verb{<column>_amount_type}, how each amount was written
+(\code{"exact"}, \code{"approximate"}, \code{"range"}, \code{"at least"}, \code{"at most"});
 \item \code{"address"}: \verb{<column>_postcode}, \verb{_thana}, \verb{_district}, \verb{_division}
 and \verb{_status} (see \code{\link[=bd_address]{bd_address()}}).
 }
@@ -63,17 +65,54 @@ cannot be cleaned are \code{NA}; \code{\link[=bd_check]{bd_check()}} with \code{
 with the reason. Changed place names are listed in a message, one per
 column, as in \code{\link[=bd_place]{bd_place()}}.
 }
+\section{What each type adds}{
+
+\itemize{
+\item phone: text in the format of \code{phone_format}; \code{NA} for invalid values and
+for cells with several numbers;
+\item amount: numbers in taka (the midpoint for a range, the amount written
+for an approximate value; \code{NA} for open ranges and unreadable values),
+and the column \verb{<column>_amount_type} with the type from \code{\link[=bd_amount]{bd_amount()}}
+(use \code{bd_amount(x, details = TRUE)} for the ends of ranges);
+\item number: numbers;
+\item district, division, thana: the standard name in the chosen \code{style};
+\item address: five columns, \verb{_postcode}, \verb{_thana}, \verb{_district}, \verb{_division}
+and \verb{_status}.
+}
+}
+
+\section{Things to know}{
+
+\itemize{
+\item The original columns are kept, so you can always compare. With
+\code{suffix = ""} they are overwritten; do that only after checking.
+\item If a new column name already exists in \code{data}, it is replaced.
+\item The rows and their order are never changed; nothing is removed, also not
+duplicates.
+\item \code{district} names a column of \code{data}. It is read in any spelling, so it
+can be the raw district column that is being cleaned in the same call.
+\item One message per place column lists the names that were changed. Use
+\code{report = "none"} or \code{\link[=suppressMessages]{suppressMessages()}} in scripts that must be quiet.
+\item For finer control (for example \code{multiple = "first"}, \code{plus881}, or the
+details tables) call the single functions on the columns yourself.
+}
+}
+
 \examples{
 df <- data.frame(
   mobile  = c("01712345678", "+880 1812-345678", "12345"),
   zila    = c("Chittagong", "Jessore", "Dhaka"),
   thana   = c("Double Mooring", "Kotwali", "Ashulia"),
-  income  = c("Tk 25,000", "1.5 lakh", "unknown"),
+  income  = c("Tk 25,000", "15-20 hajar", "unknown"),
   address = c("Agrabad, Chattogram 4100", "Kotwali, Jessore", "Ashulia, Savar"),
   stringsAsFactors = FALSE
 )
 bd_clean(df, c(mobile = "phone", zila = "district", thana = "thana",
                income = "amount", address = "address"), district = "zila")
+
+# Names for a map, E.164 phone numbers, and the original columns replaced
+bd_clean(df[, c("mobile", "zila")], c(mobile = "phone", zila = "district"),
+         suffix = "", phone_format = "e164", style = "map", report = "none")
 }
 \seealso{
 \code{\link[=bd_check]{bd_check()}}.

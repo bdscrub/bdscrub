@@ -25,10 +25,33 @@ Formats numbers the way amounts are written in Bangladesh: the last three
 digits form one group and the digits before them are grouped in pairs, so
 12500000 becomes "1,25,00,000".
 }
+\section{How the number is written}{
+
+\itemize{
+\item The last three digits form one group; the digits before them are grouped
+in pairs: 1,000; 10,000; 1,00,000 (one lakh); 10,00,000; 1,00,00,000
+(one crore).
+\item The value is rounded to \code{digits} decimal places with \code{\link[=formatC]{formatC()}}; with
+\code{digits = 0} no decimal point is written.
+\item Negative numbers get a minus sign before the prefix: "-Tk 500". A value
+that rounds to zero is written without a sign.
+\item \code{NA}, \code{NaN} and infinite values give \code{NA}.
+\item \code{bangla = TRUE} changes only the digits; commas and the decimal point
+stay as they are.
+}
+
+\code{bd_taka()} is for tables and reports. It returns text, so do the
+arithmetic first and format last. \code{\link[=bd_amount]{bd_amount()}} reads the result back.
+}
+
 \examples{
 bd_taka(c(500, 125000, 12500000, -9876543.21), digits = 2)
 bd_taka(1250000, prefix = "Tk ", suffix = "/-")
 bd_taka(125000, bangla = TRUE)
+
+# Round trip: write, then read back
+x <- c(125000, 12500000)
+bd_amount(bd_taka(x, prefix = "Tk ", suffix = "/-"))
 }
 \seealso{
 \code{\link[=bd_amount]{bd_amount()}} for the reverse.

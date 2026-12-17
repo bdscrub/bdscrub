@@ -9,29 +9,40 @@ bd_amount(x, details = FALSE, warn = TRUE)
 \arguments{
 \item{x}{A character vector of amounts.}
 
-\item{details}{If \code{FALSE} (the default), return the exact amounts. If
-\code{TRUE}, return a table with one row per value (see Value).}
+\item{details}{If \code{FALSE} (the default), return the amounts. If \code{TRUE},
+return a table with one row per value (see Value).}
 
-\item{warn}{If \code{TRUE} (the default), warn how many non-missing values are
-not exact amounts.}
+\item{warn}{If \code{TRUE} (the default), warn how many non-missing values
+could not be read, and say in a message how many were ranges, approximate
+amounts or open ranges.}
 }
 \value{
 With \code{details = FALSE}, a numeric vector of the same length as
-\code{x}. With \code{details = TRUE}, a tibble (a data frame if tibble is not
-installed) with columns:
+\code{x}: the amount, the midpoint of a range, the amount written for an
+approximate value, and \code{NA} for open ranges and unreadable values. With
+\code{details = TRUE}, a tibble (a data frame if tibble is not installed) with
+columns:
 \describe{
 \item{input}{the value as given.}
-\item{amount}{the exact amount; \code{NA} for ranges, approximate and
-unreadable values.}
-\item{low, high}{the lower and upper end; equal for a single amount.}
-\item{approximate}{\code{TRUE} if written as approximate.}
-\item{note}{"a range", "approximate", or why the value could not be
+\item{amount}{the same numbers as with \code{details = FALSE}.}
+\item{low, high}{the lower and upper end: equal for a single amount,
+the two ends of a range, and one of them \code{NA} for an open range.}
+\item{type}{how the value was written: \code{"exact"}, \code{"approximate"},
+\code{"range"}, \code{"at least"} or \code{"at most"}; \code{NA} if it could not be
+read.}
+\item{approximate}{\code{TRUE} if written as approximate (also for an
+approximate range such as "about 15-20k").}
+\item{note}{what was done ("a range; amount is the midpoint",
+"approximate", words that were ignored) or why the value could not be
 read.}
 }
 }
 \description{
 Reads amounts such as "Tk 1,25,000", "BDT 3.2 crore", "1.5 lakh",
 "500/-", "25k" or the same written in Bangla, and returns them in taka.
+Ranges ("15-20k") give their midpoint and approximate amounts ("about 5
+lakh", "15 hajar er moto") give the amount written; \code{details = TRUE}
+says for every value how it was written, so these can be tracked.
 }
 \details{
 The reader:
@@ -45,36 +56,170 @@ stop or comma at the end;
 ("1,2,5", "Tk 25,00") are not read, because they could mean two
 different amounts;
 \item multiplies by the units thousand ("k", "hajar"), lakh ("lac", "lk"),
-million ("mn"), crore ("cr", "koti") and billion ("bn"), in English or
-Bangla;
+million ("mn"), crore ("cr", "koti") and billion ("bn"), in English,
+Banglish or Bangla;
 \item adds up combined amounts such as "1 crore 25 lakh" or "12 hajar 335"
 when the units decrease from left to right and each part is smaller
 than the unit before it ("12 hajar 1335" is rejected as a likely typing
-error).
+error);
+\item reads ranges, approximate amounts and open ranges (see the sections
+below) in English, in Banglish (Bangla written in English letters) and
+in Bangla.
 }
 
 Amounts with units are computed exactly: "1.1 lakh" is exactly 110000.
 
-\strong{Ranges and approximate amounts.} "15000-20000", "15k to 20k", "2 lakh
-theke 3 lakh" (theke means "from ... to" in Bangla) are ranges; "about 5
-lakh", "approx 30000", "~25k" are approximate. They are not exact
-amounts, so the plain result is \code{NA} for them; \code{details = TRUE} gives
-their lower and upper ends and marks approximate values. What to do with
-a range (the midpoint, an interval model) is a decision for the analysis,
-not for data cleaning. A range with a unit only at the upper end
-("15-20k") uses that unit for both ends, which is how such ranges are
-normally meant; \code{note} says so.
+\strong{The midpoint is an imputation.} For "15-20k" the amount is 17500,
+which is the best single number but not what the respondent said. Keep
+\code{type} (from \code{details = TRUE}) with the data, report how many values were
+ranges, and where the width of the ranges matters (for example many wide
+income brackets) analyse \code{low} and \code{high} with an interval method instead.
 }
+\section{Units}{
+
+A number may be followed by one unit; upper and lower case do not matter.
+\itemize{
+\item thousand, thousands, k, hajar, hazar, hajaar (and Bangla hajar): 1,000
+\item lakh, lakhs, laakh, lac, lacs, lokkho, lk (and Bangla lakh, lokkho):
+100,000
+\item million, millions, mn: 1,000,000
+\item crore, crores, cr, koti (and Bangla koti): 10,000,000
+\item billion, billions, bn: 1,000,000,000
+}
+
+Combined amounts are added when the units get smaller from left to right
+and each part is smaller than the unit before it: "1 crore 25 lakh" is
+12,500,000 and "12 hajar 335" is 12,335. "25 lakh 1 crore" and
+"12 hajar 1335" are refused.
+}
+
+\section{What is removed before reading}{
+
+\itemize{
+\item currency: the taka sign, "Tk", "Tk.", "BDT", "taka" and the Bangla word
+for taka, before or after the number;
+\item the endings "/-" and "/=" and the word "only" (also in Bangla);
+\item a time period at the end: "per month", "a month", "/month", "monthly",
+"per year", "yearly", "annually", "weekly", "daily" and the Bangla words
+for monthly. The amount is not converted (20000 per month stays 20000);
+with \code{details = TRUE} the note says which words were ignored;
+\item the genitive ending after a number, unit or currency: "20 hajarer",
+"20000-er", "takar" and the Bangla endings "-er" and "-r";
+\item brackets, a full stop or comma at the end, and extra spaces.
+}
+}
+
+\section{Negative amounts and dashes}{
+
+A minus sign before the number or before the currency gives a negative
+amount ("-500", "-Tk 500"). A hyphen directly after the currency is read as
+a separator, not as a sign: "BDT-500" and "Tk.-500" are 500.
+}
+
+\section{Ranges (type "range")}{
+
+Two amounts joined by:
+\itemize{
+\item a dash or the minus sign: "15000-20000", "1.5-2 lakh";
+\item "to", "or", "up to", "till", "until", "~": "15k to 20k", "15k~20k";
+\item Banglish: theke, hote, hoite, ba, porjonto ("15 theke 20 hajar",
+"15 theke 20 hajar porjonto");
+\item Bangla: theke, hote, ba, porjonto (in Bangla script);
+\item "between 15k and 20k", and "15 and 20 hajar er moddhe" (moddhe means
+between, also in Bangla script).
+}
+
+A centre with a margin, "15k +/- 2k", "15000 plus minus 2000" or with the
+plus-minus sign, is the range from 13,000 to 17,000; a margin without a
+unit takes the unit of the centre.
+
+If only the upper end has a unit, the unit is used for both ends ("15-20k"
+is 15,000 to 20,000) when that makes the lower end smaller than the upper
+end. A range whose lower end is not below its upper end is refused. The
+amount is the midpoint, \code{(low + high) / 2}.
+}
+
+\section{Approximate amounts (type "approximate")}{
+
+Marked before or after the number by:
+\itemize{
+\item English: about, abt, approx, approx., approximately, aprox, appx, apx,
+around, arnd, roughly, nearly, almost, close to, circa, ca., est.,
+estimated, something like, or so, more or less, give or take, "-ish"
+("15k-ish"), "~", the almost-equal sign, and "+/-" or the plus-minus sign
+without a margin;
+\item Banglish: prai, pray, praay, praye, anumanik, onumanik, anuman, andaj,
+andaje, motamuti, kachakachi, kom beshi, kombeshi, beshi kom, moto,
+moton, "er moto" ("15 hajar er moto");
+\item Bangla: praay, anumanik, onuman, andaj, motamuti, kachakachi, kom beshi,
+moto, moton (in Bangla script).
+Spelling variants with "sh" or "s" ("besi") and with or without a hyphen
+("kom-beshi") are read too. The amount is the number written; the
+\code{approximate} column is \code{TRUE}. An approximate range ("about 15-20k")
+has type "range" and \code{approximate = TRUE}.
+}
+}
+
+\section{Open ranges (types "at least" and "at most")}{
+
+These have no single amount, so \code{amount} is \code{NA}; \code{low} (at least) or
+\code{high} (at most) holds the bound.
+\itemize{
+\item at least: at least, minimum, min, more than, greater than, over, above,
+and above, or more, plus, a "+" at the end ("25k+"), ">", ">=", not less
+than; Banglish beshi, er beshi, theke beshi, cheye beshi, upore,
+kompokkhe, ontoto, sorbonimno, kom na; the same in Bangla script;
+\item at most: at most, maximum, max, less than, under, below, or less, up to,
+upto, within, "<", "<=", not more than; Banglish kom, er kom, theke kom,
+niche, porjonto, moddhe, sorboccho, onurdho, beshi na; the same in Bangla
+script.
+A value with words of both kinds, or a range with such words ("at least
+15-20k"), is refused.
+}
+}
+
+\section{What is refused (NA), and why}{
+
+\itemize{
+\item digits grouped wrongly ("Tk 25,00", "1,2,5"): the value could be read in
+two ways, and guessing would silently create a wrong amount;
+\item text without a number ("varies", "unknown");
+\item other currencies ("Rs 500", "$100");
+\item open ranges ("25k+", "below 10000"): \code{details = TRUE} keeps the bound;
+\item several unrelated numbers in one cell.
+Missing-value markers such as "N/A" are not amounts either; use
+\code{\link[=bd_missing]{bd_missing()}} first if you want them counted as missing (as \code{\link[=bd_check]{bd_check()}}
+and \code{\link[=bd_clean]{bd_clean()}} do).
+}
+}
+
 \examples{
 x <- c("Tk 1,25,000", "BDT 3.2 crore", "1.5 lakh", "1 crore 25 lakh",
        "500/-", "25k", "15-20k", "about 5 lakh", "Tk 25,00")
-bd_amount(x, warn = FALSE)
+bd_amount(x)
 bd_amount(x, details = TRUE)
+
+# Banglish ranges, approximate amounts and open ranges
+y <- c("15 theke 20 hajar", "15 hajar er moto", "prai 2 lakh",
+       "20k kom beshi", "between 10k and 12k", "15k +/- 2k",
+       "25k+", "20 hajarer beshi", "upto 50000", "10 hajar er kom")
+d <- bd_amount(y, details = TRUE, warn = FALSE)
+d[, c("input", "amount", "low", "high", "type", "approximate")]
+
+# How the values were written, for the methods section of a report
+table(d$type, useNA = "ifany")
 
 # "5 lakh taka" written in Bangla
 bn <- intToUtf8(c(0x09EB, 0x20, 0x09B2, 0x09BE, 0x0996, 0x20, 0x099F, 0x09BE, 0x0995, 0x09BE))
 bn
 bd_amount(bn)
+
+# Time periods are ignored and noted; a dash after the currency is no minus
+bd_amount(c("20000 per month", "Tk 25,000/month", "BDT-500", "-Tk 500"),
+          details = TRUE)
+
+# Missing markers first, then amounts
+bd_amount(bd_missing(c("N/A", "-", "12 hajar")))
 }
 \seealso{
 \code{\link[=bd_taka]{bd_taka()}} to write amounts, \code{\link[=bd_number]{bd_number()}} for plain numbers.

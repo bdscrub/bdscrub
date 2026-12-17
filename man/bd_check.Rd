@@ -60,8 +60,9 @@ The types are:
 \itemize{
 \item \code{"phone"}: mobile numbers, see \code{\link[=bd_phone]{bd_phone()}}. A cell with several
 numbers counts as invalid, because it needs a decision;
-\item \code{"amount"}: money amounts, see \code{\link[=bd_amount]{bd_amount()}}. Ranges and approximate
-amounts count as invalid for the same reason;
+\item \code{"amount"}: money amounts, see \code{\link[=bd_amount]{bd_amount()}}. Ranges (read as their
+midpoint) and approximate amounts count as valid; open ranges ("25k+",
+"up to 20k") count as invalid, because they have no single amount;
 \item \code{"number"}: plain numbers, see \code{\link[=bd_number]{bd_number()}};
 \item \code{"district"}, \code{"division"}, \code{"thana"}: place names, see \code{\link[=bd_place]{bd_place()}}
 (\code{"thana"} also for upazila names);
@@ -69,6 +70,43 @@ amounts count as invalid for the same reason;
 valid when its district is found and nothing in it contradicts it.
 }
 }
+\section{Reading the summary}{
+
+\code{n_missing + n_valid + n_invalid} equals \code{n} for every column.
+\code{pct_valid} is the share of non-missing values that can be read, so a
+column with many empty cells but clean values still shows 100. Low values
+of \code{pct_valid} usually come from one or two patterns; \code{invalid_examples}
+shows up to three of them and \code{details = TRUE} shows all.
+}
+
+\section{Reasons in the details table}{
+
+\itemize{
+\item phone: the reason from \code{\link[=bd_phone]{bd_phone()}} ("too few digits", "2 numbers in one
+cell ...", "Excel scientific notation ...");
+\item amount: the note from \code{\link[=bd_amount]{bd_amount()}} ("open range (at least); no single
+amount", "commas in unusual places", "no number");
+\item number: "not a plain number";
+\item district, division, thana: "not a ... name", "ambiguous: ..." with the
+candidates, or "not a thana of the district given";
+\item address: the status and note from \code{\link[=bd_address]{bd_address()}}.
+}
+}
+
+\section{A suggested workflow}{
+
+\enumerate{
+\item \code{bd_check(data, spec)} to see which columns need attention.
+\item \code{bd_check(data, spec, details = TRUE, id = "...")} to list the failing
+values; correct them at the source, or decide on a rule (for example
+\code{multiple = "first"} for phones).
+Ranges and approximate amounts are not listed, because they are read;
+\code{table(bd_amount(x, details = TRUE)$type)} counts them.
+\item \code{bd_clean(data, spec)} to add the cleaned columns.
+\item Keep the message of changed place names with your analysis records.
+}
+}
+
 \examples{
 df <- data.frame(
   mobile = c("01712345678", "+880 1812-345678", "12345", "N/A"),
@@ -79,6 +117,10 @@ df <- data.frame(
 spec <- c(mobile = "phone", zila = "district", income = "amount")
 bd_check(df, spec)
 bd_check(df, spec, details = TRUE)
+
+# Which reasons occur, per column
+f <- bd_check(df, spec, details = TRUE)
+table(f$column, f$reason)
 }
 \seealso{
 \code{\link[=bd_clean]{bd_clean()}}.

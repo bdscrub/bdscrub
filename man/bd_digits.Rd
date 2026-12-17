@@ -24,12 +24,26 @@ Every other bdscrub function already reads Bangla digits, so you need
 \code{bd_digits()} only to change text you want to keep as text (for example a
 column of house numbers), or to write numbers in Bangla for a report.
 }
+\section{Details of the conversion}{
+
+Only the ten Bangla digits and the ten English (ASCII) digits are changed,
+one for one. Letters, punctuation, spaces and the digits of other scripts
+(for example Devanagari or Arabic-Indic digits) are left as they are, and
+missing values stay missing. The result is always text: use \code{\link[=bd_number]{bd_number()}}
+or \code{\link[=bd_amount]{bd_amount()}} when you need numbers, and \code{\link[=bd_phone]{bd_phone()}} for phone numbers.
+Those functions convert Bangla digits themselves, so you do not need
+\code{bd_digits()} before them.
+}
+
 \examples{
 # "01712345678" typed with Bangla digits
 bn <- intToUtf8(0x09E6 + c(0, 1, 7, 1, 2, 3, 4, 5, 6, 7, 8))
 bn
 bd_digits(bn)
 bd_digits("Room 205", to = "bn")
+
+# Mixed text keeps everything except the digits
+bd_digits(paste("House", intToUtf8(c(0x09E7, 0x09E8)), "Road 5"))
 }
 \seealso{
 \code{\link[=bd_number]{bd_number()}} to read numbers, \code{\link[=bd_taka]{bd_taka()}} to write amounts.

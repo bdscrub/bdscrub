@@ -27,9 +27,43 @@ Anything else becomes \code{NA}: words, units and currency ("34 years",
 measurements such as age or household size, where "5 lakh" would be an
 error, and \code{\link[=bd_amount]{bd_amount()}} for money.
 }
+\section{What is read}{
+
+\itemize{
+\item whole numbers and decimals: \code{"34"}, \code{"-3.5"}, \code{"+5"}, \code{".5"}, \code{"5."};
+\item numbers with correct thousands separators, in South Asian grouping
+(\code{"1,25,000"}, \code{"12,34,567.75"}) or international grouping
+(\code{"125,000"}, \code{"1,234,567"});
+\item any of these typed with Bangla digits, and with spaces around them;
+\item the Unicode minus sign in place of "-".
+}
+}
+
+\section{What is not read (NA)}{
+
+\itemize{
+\item text after or before the number: \code{"34 years"}, \code{"age 34"};
+\item units and currency: \code{"5 lakh"}, \code{"Tk 500"}, \code{"25k"} (use \code{\link[=bd_amount]{bd_amount()}});
+\item wrongly placed commas: \code{"1,2,5"}, \code{"12,3456"};
+\item a space inside the number: \code{"1 234"};
+\item scientific notation and special values: \code{"1e5"}, \code{"Inf"}, \code{"NaN"}.
+}
+
+The function is strict on purpose. In a column of ages or household sizes,
+"5 lakh" or "34 years" usually shows a problem in data entry, and it is
+better to see the warning and look at those rows than to get a number
+silently. To strip a known unit first, remove it yourself, for example
+\code{bd_number(sub(" years$", "", x))}.
+}
+
 \examples{
 bd_number(c("1,25,000", intToUtf8(c(0x09EA, 0x09E7)), " 34 ", "abc", "5 lakh"),
           warn = FALSE)
+
+# Strict by design: remove a known unit yourself
+age <- c("34 years", "41", "27 years")
+bd_number(age, warn = FALSE)
+bd_number(sub(" years$", "", age))
 }
 \seealso{
 \code{\link[=bd_amount]{bd_amount()}} for money amounts with units.

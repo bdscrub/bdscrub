@@ -68,6 +68,48 @@ makes the status "conflict".
 Fuzzy matching is not used here: in a whole address, many words would
 match some place by chance.
 }
+\section{Status values and what to do with them}{
+
+\itemize{
+\item "complete": a thana and its district were found. Use the row.
+\item "district only": the district is known, but no thana of that district is
+named (for example "Dhaka" or "Dhaka Road, Mymensingh").
+\item "division only": only a division is named ("Rajshahi Division").
+\item "ambiguous": the address names a thana that exists in several districts
+and gives no district; \code{note} lists the candidates. Give the \code{district}
+argument if your data have a district column.
+\item "conflict": parts of the address contradict each other (the post code
+belongs to another district, the division does not contain the district,
+or the address names a district other than the one given). The columns
+hold the best reading, but look at \code{note} and check these rows by hand.
+\item "not found": the address has text, but no known place or post code.
+\item "missing": \code{NA}, empty, or a missing-value marker such as "N/A".
+}
+}
+
+\section{Notes you may see}{
+
+"district from the thana name", "district from the post code", "thana from
+the post code", "post code from the post office name", "several district
+names (...); used ...", "names a thana of another district: ..." (often a
+village that has the name of a thana elsewhere; the result is not changed)
+and the conflict notes. A row without a note was read directly.
+}
+
+\section{Limits}{
+
+\itemize{
+\item Only places in \link{bd_thanas}, \link{bd_districts} and \link{bd_postcodes} can be
+found: no unions, villages, wards or roads.
+\item Typing errors inside an address are not corrected.
+\item Post codes of Mymensingh division and newer metropolitan thanas are not
+in the data yet.
+\item The reader was tested on constructed cases and generated data. Before
+relying on it for a study, check a sample of your own addresses by hand
+(for example 200 rows) and report the share that was read correctly.
+}
+}
+
 \examples{
 bd_address(c("House 12, Road 5, Mirpur 10, Dhaka-1216",
               "Vill: Char Kalia, P.O: Kalia, Narail - 7520",
@@ -76,6 +118,12 @@ bd_address(c("House 12, Road 5, Mirpur 10, Dhaka-1216",
 
 # A separate district column settles "Kaliganj"
 bd_address(c("Kaliganj", "Bazar road, Kaliganj"), district = c("Jhenaidah", "Satkhira"))
+
+# Count the statuses, then look at the rows that need attention
+a <- bd_address(c("Savar, Dhaka", "Kaliganj", "Mirpur, Dhaka-7030",
+                  "Rajshahi Division", "N/A", "Somewhere"))
+table(a$status)
+a[a$status \%in\% c("ambiguous", "conflict"), c("input", "status", "note")]
 }
 \seealso{
 \code{\link[=bd_place]{bd_place()}} for single place names, \link{bd_postcodes} and

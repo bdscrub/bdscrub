@@ -34,7 +34,43 @@ by default, because in a survey they are often real answers. Add them with
 \code{extra} when they mean missing in your data. The built-in list, with the
 meaning of each marker, is the data set \link{bd_na_words}.
 }
+\section{The built-in markers}{
+
+"na", "n/a", "n.a.", "n.a", "null", "nan", "-", "--", "---", ".", "?",
+"missing", "not applicable", "not available", the spreadsheet errors
+"#N/A", "#VALUE!", "#REF!", "#DIV/0!", "#NAME?", "#NUM!", "#NULL!", and
+three Bangla markers ("not applicable" in two spellings and "no
+information"). The data set \link{bd_na_words} lists them with their meaning.
+}
+
+\section{How values are compared}{
+
+The whole value must be a marker, after removing spaces at the ends and
+ignoring upper and lower case: \code{" N/A "} and \code{"n/a"} are missing, but
+\code{"N/A at time of survey"} and \code{"0"} are not. Zero is never treated as
+missing.
+}
+
+\section{Types}{
+
+\itemize{
+\item character: markers become \code{NA_character_};
+\item factor: marker levels are dropped and their values become \code{NA};
+\item numeric and logical: returned unchanged (they cannot hold markers).
+}
+
+Call \code{bd_missing()} before \code{\link[=bd_number]{bd_number()}}, \code{\link[=bd_amount]{bd_amount()}} or \code{\link[=bd_place]{bd_place()}}
+when you want markers counted as missing instead of as values that could
+not be read. \code{\link[=bd_check]{bd_check()}} and \code{\link[=bd_clean]{bd_clean()}} do this for you.
+}
+
 \examples{
 bd_missing(c("23", "N/A", " - ", "#N/A", "none", "41"))
 bd_missing(c("23", "none", "unknown"), extra = c("none", "unknown"))
+
+# Only whole values are markers
+bd_missing(c("N/A", "N/A at time of survey", "0", "?"))
+
+# Factors keep their type
+bd_missing(factor(c("yes", "no", "N/A")))
 }

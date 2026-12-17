@@ -77,12 +77,86 @@ phones, but it is a frequent typing error for "+880" with the 0 dropped
 ("+881712345678"). Such values are invalid unless you set
 \code{plus881 = TRUE}, and every value read that way is named in \code{note}.
 }
+\section{What is read as a mobile number}{
+
+After cleaning, a value must be a 10-digit national number that starts with
+13, 14, 15, 16, 17, 18 or 19. All of these give \code{"01712345678"}:
+\itemize{
+\item \code{"01712345678"} (the usual local form);
+\item \code{"+8801712345678"}, \code{"008801712345678"}, \code{"8801712345678"} (country code);
+\item \code{"+880 1712-345678"}, \code{"017 1234 5678"}, \code{"(+880) 1712345678"},
+\code{"0171.234.5678"} (spaces, dashes, dots and brackets inside the number);
+\item \code{"1712345678"} (the leading 0 dropped by a spreadsheet; see
+\code{allow_missing_zero});
+\item \code{"'01712345678"} (the apostrophe Excel puts before text);
+\item \code{"8801712345678.0"} (a number saved with ".0" by a spreadsheet);
+\item the same number typed with Bangla digits;
+\item \code{"Mobile: 01712345678"}, \code{"01712345678 (home)"} (words around the number).
+}
+}
+
+\section{What is not a mobile number}{
+
+The \code{note} column of the details table gives one of these reasons:
+\itemize{
+\item "too few digits" or "too many digits": for example \code{"0171234567"} or
+\code{"017123456789"}. Nothing is cut or padded to make a number fit.
+\item "not a mobile prefix (013 to 019)": for example \code{"01212345678"} or the
+land line \code{"02-9123456"}.
+\item "no digits": for example \code{"not given"}.
+\item "Excel scientific notation: the digits are lost": \code{"1.71234E+09"}. The
+spreadsheet rounded the number, so the last digits cannot be recovered;
+go back to the original file and import the column as text.
+\item "country code +881 (satellite phones) ...": see the \code{plus881} argument.
+\item "not a mobile number": anything else.
+}
+}
+
+\section{Several numbers in one cell}{
+
+Numbers are separated at "/", ",", ";", "&", "|", the word "or", line
+breaks, and also when two complete numbers are separated only by spaces or
+words (\code{"01712345678 01812345678"}, \code{"Mob 0171... Home 0181..."}). The same
+number written twice counts once. \code{n_numbers} is the number of different
+valid numbers and \code{all_numbers} lists them in the order written. With the
+default \code{multiple = "na"} the result for such a cell is \code{NA}, because
+choosing one number is a decision about your data; \code{multiple = "first"}
+states that decision in your code.
+}
+
+\section{Good practice}{
+
+\itemize{
+\item Read phone columns as text (\code{colClasses = "character"} in
+\code{\link[utils:read.csv]{utils::read.csv()}}), so that leading zeros and long numbers survive.
+\item Use \code{details = TRUE} once on every new data set and tabulate \code{note}
+(see the examples) before deciding how to treat invalid values.
+\item A valid format does not mean the number exists or belongs to the
+respondent.
+}
+}
+
 \examples{
 x <- c("01712345678", "+880 1712-345678", "8801812345678", "1912345678",
        "0171234567", "01712345678 / 01812345678", "+881712345678", NA)
 bd_phone(x, warn = FALSE)
 bd_phone(x, format = "e164", multiple = "first", warn = FALSE)
 bd_phone(x, details = TRUE, plus881 = TRUE)
+
+# Why values failed, as a table
+d <- bd_phone(c("0171234567", "01212345678", "not given", "1.71234E+09",
+                "01712345678"), details = TRUE, warn = FALSE)
+table(d$note, useNA = "ifany")
+
+# Numbers stored as numbers, with ".0", and separated only by a space
+bd_phone(c(1712345678, 8801712345678))
+bd_phone(c("8801712345678.0", "01712345678 01812345678"), details = TRUE)
+
+# Bangla digits
+bd_phone(intToUtf8(0x09E6 + c(0, 1, 7, 1, 2, 3, 4, 5, 6, 7, 8)))
+
+# Stricter: require the leading 0 or the country code
+bd_phone(c("1712345678", "01712345678"), allow_missing_zero = FALSE, warn = FALSE)
 }
 \seealso{
 \link{bd_phone_prefixes} for the operator table, \code{\link[=bd_clean]{bd_clean()}} to clean
