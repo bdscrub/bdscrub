@@ -48,7 +48,7 @@
   }
   if (type == "amount") {
     d <- bd_amount(x, details = TRUE, warn = FALSE)
-    return(list(value = d$amount, extra = NULL, reason = d$note))
+    return(list(value = d$amount, extra = list(amount_type = d$type), reason = d$note))
   }
   if (type == "number") {
     v <- bd_number(x, warn = FALSE)
@@ -104,8 +104,9 @@
 #' The types are:
 #' - `"phone"`: mobile numbers, see [bd_phone()]. A cell with several
 #'   numbers counts as invalid, because it needs a decision;
-#' - `"amount"`: money amounts, see [bd_amount()]. Ranges and approximate
-#'   amounts count as invalid for the same reason;
+#' - `"amount"`: money amounts, see [bd_amount()]. Ranges (read as their
+#'   midpoint) and approximate amounts count as valid; open ranges ("25k+",
+#'   "up to 20k") count as invalid, because they have no single amount;
 #' - `"number"`: plain numbers, see [bd_number()];
 #' - `"district"`, `"division"`, `"thana"`: place names, see [bd_place()]
 #'   (`"thana"` also for upazila names);
@@ -134,6 +135,32 @@
 #'   `details = TRUE`, a tibble (a data frame if tibble is not installed)
 #'   with `id` (if given), `row`, `column`, `type`, `value` and `reason`.
 #' @seealso [bd_clean()].
+#' @section Reading the summary:
+#' `n_missing + n_valid + n_invalid` equals `n` for every column.
+#' `pct_valid` is the share of non-missing values that can be read, so a
+#' column with many empty cells but clean values still shows 100. Low values
+#' of `pct_valid` usually come from one or two patterns; `invalid_examples`
+#' shows up to three of them and `details = TRUE` shows all.
+#'
+#' @section Reasons in the details table:
+#' - phone: the reason from [bd_phone()] ("too few digits", "2 numbers in one
+#'   cell ...", "Excel scientific notation ...");
+#' - amount: the note from [bd_amount()] ("open range (at least); no single
+#'   amount", "commas in unusual places", "no number");
+#' - number: "not a plain number";
+#' - district, division, thana: "not a ... name", "ambiguous: ..." with the
+#'   candidates, or "not a thana of the district given";
+#' - address: the status and note from [bd_address()].
+#'
+#' @section A suggested workflow:
+#' 1. `bd_check(data, spec)` to see which columns need attention.
+#' 2. `bd_check(data, spec, details = TRUE, id = "...")` to list the failing
+#'    values; correct them at the source, or decide on a rule (for example
+#'    `multiple = "first"` for phones).
+#'    Ranges and approximate amounts are not listed, because they are read;
+#'    `table(bd_amount(x, details = TRUE)$type)` counts them.
+#' 3. `bd_clean(data, spec)` to add the cleaned columns.
+#' 4. Keep the message of changed place names with your analysis records.
 #' @examples
 #' df <- data.frame(
 #'   mobile = c("01712345678", "+880 1812-345678", "12345", "N/A"),
@@ -144,6 +171,10 @@
 #' spec <- c(mobile = "phone", zila = "district", income = "amount")
 #' bd_check(df, spec)
 #' bd_check(df, spec, details = TRUE)
+#'
+#' # Which reasons occur, per column
+#' f <- bd_check(df, spec, details = TRUE)
+#' table(f$column, f$reason)
 #' @export
 bd_check <- function(data, spec, details = FALSE, district = NULL, id = NULL,
                      markers = NULL, fuzzy = TRUE) {
@@ -186,6 +217,8 @@ bd_check <- function(data, spec, details = FALSE, district = NULL, id = NULL,
 #' original values stay available for checking:
 #' - `"phone"`, `"amount"`, `"number"`, `"district"`, `"division"`,
 #'   `"thana"`: one column `<column><suffix>`;
+#' - `"amount"` also: `<column>_amount_type`, how each amount was written
+#'   (`"exact"`, `"approximate"`, `"range"`, `"at least"`, `"at most"`);
 #' - `"address"`: `<column>_postcode`, `_thana`, `_district`, `_division`
 #'   and `_status` (see [bd_address()]).
 #'
@@ -206,17 +239,45 @@ bd_check <- function(data, spec, details = FALSE, district = NULL, id = NULL,
 #'   default), `"all"` or `"none"`, as in [bd_place()].
 #' @return `data` with the cleaned columns added.
 #' @seealso [bd_check()].
+#' @section What each type adds:
+#' - phone: text in the format of `phone_format`; `NA` for invalid values and
+#'   for cells with several numbers;
+#' - amount: numbers in taka (the midpoint for a range, the amount written
+#'   for an approximate value; `NA` for open ranges and unreadable values),
+#'   and the column `<column>_amount_type` with the type from [bd_amount()]
+#'   (use `bd_amount(x, details = TRUE)` for the ends of ranges);
+#' - number: numbers;
+#' - district, division, thana: the standard name in the chosen `style`;
+#' - address: five columns, `_postcode`, `_thana`, `_district`, `_division`
+#'   and `_status`.
+#'
+#' @section Things to know:
+#' - The original columns are kept, so you can always compare. With
+#'   `suffix = ""` they are overwritten; do that only after checking.
+#' - If a new column name already exists in `data`, it is replaced.
+#' - The rows and their order are never changed; nothing is removed, also not
+#'   duplicates.
+#' - `district` names a column of `data`. It is read in any spelling, so it
+#'   can be the raw district column that is being cleaned in the same call.
+#' - One message per place column lists the names that were changed. Use
+#'   `report = "none"` or [suppressMessages()] in scripts that must be quiet.
+#' - For finer control (for example `multiple = "first"`, `plus881`, or the
+#'   details tables) call the single functions on the columns yourself.
 #' @examples
 #' df <- data.frame(
 #'   mobile  = c("01712345678", "+880 1812-345678", "12345"),
 #'   zila    = c("Chittagong", "Jessore", "Dhaka"),
 #'   thana   = c("Double Mooring", "Kotwali", "Ashulia"),
-#'   income  = c("Tk 25,000", "1.5 lakh", "unknown"),
+#'   income  = c("Tk 25,000", "15-20 hajar", "unknown"),
 #'   address = c("Agrabad, Chattogram 4100", "Kotwali, Jessore", "Ashulia, Savar"),
 #'   stringsAsFactors = FALSE
 #' )
 #' bd_clean(df, c(mobile = "phone", zila = "district", thana = "thana",
 #'                income = "amount", address = "address"), district = "zila")
+#'
+#' # Names for a map, E.164 phone numbers, and the original columns replaced
+#' bd_clean(df[, c("mobile", "zila")], c(mobile = "phone", zila = "district"),
+#'          suffix = "", phone_format = "e164", style = "map", report = "none")
 #' @export
 bd_clean <- function(data, spec, district = NULL, suffix = "_clean",
                      phone_format = c("local", "e164", "international"),

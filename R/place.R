@@ -138,6 +138,40 @@
 #'   chosen `style`.
 #' @seealso [bd_address()] for whole addresses, [bd_districts],
 #'   [bd_thanas].
+#' @section District codes:
+#' With `level = "district"` a value may be a code instead of a name:
+#' - BBS code: two digits, as text or number (`"26"`, `26`, `"6"`); 26 is
+#'   Dhaka;
+#' - pcode of the boundary files: `"BD3026"`;
+#' - ISO 3166-2 code: `"BD-13"` (Dhaka).
+#' The details table returns all three codes for every matched district, so
+#' `bd_place(x, details = TRUE)` is also the way to add codes to a column of
+#' names. A code that does not exist gives `NA` and match "not found".
+#'
+#' @section Reading the message:
+#' The message at the end has one line per different value that was changed:
+#' `"typed" -> "Standard" (reason; n values)`. The reasons are: not the
+#' standard spelling; spelling used by the post office; spelling used in
+#' boundary (map) files; typing error, corrected by fuzzy matching; "Sadar"
+#' read with the district given; and, with `report = "all"`, spelling used
+#' before 2018 and written in Bangla. Values that differ from the standard
+#' name only in case, spaces or a word such as "District" are not listed. At
+#' most 20 lines are shown. Typing-error corrections are guesses: read those
+#' lines, and if one is wrong, recode that value by hand before calling
+#' `bd_place()` or use `fuzzy = FALSE`.
+#'
+#' @section Joining to a map:
+#' Boundary files (shapefiles, GeoJSON) from HDX/BBS use their own spellings.
+#' Clean the names with `style = "map"` and join on the result, with the
+#' district as a second key for thanas because thana names repeat:
+#' `df$map_district <- bd_place(df$district, style = "map")` and
+#' `df$map_thana <- bd_place(df$thana, level = "thana", district = df$district,
+#' style = "map")`. Check the result of the join for unmatched rows: thanas
+#' created after the boundary files were made have no map name (`NA`).
+#'
+#' @section Speed:
+#' Each different value is matched once, however often it occurs, so long
+#' columns with repeated names are fast.
 #' @examples
 #' bd_place(c("Chittagong", "jessore district", "Jhalokati", "Munshigonj",
 #'            "COX'S BAZAR", "Nababganj", "Kishorgnj"))
@@ -155,6 +189,18 @@
 #'
 #' # Names for joining to a map
 #' bd_place(c("Brahmanbaria Sadar", "Ashulia"), level = "thana", style = "map")
+#'
+#' # Add codes to a column of district names
+#' bd_place(c("Cumilla", "Bogra", "Coxs Bazar"), details = TRUE)[
+#'   , c("input", "district", "bbs_code", "pcode", "iso_code")]
+#'
+#' # Strict matching: no typing-error correction
+#' bd_place(c("Kishorgnj", "Kishoreganj"), fuzzy = FALSE, warn = FALSE)
+#'
+#' # What was matched, and how
+#' bd_place(c("Dhaka", "Dacca", "Comilla", "Sylht", "Atlantis", NA),
+#'          details = TRUE, report = "none", warn = FALSE)[
+#'   , c("input", "district", "match", "matched_as")]
 #' @export
 bd_place <- function(x, level = c("district", "division", "thana"),
                      district = NULL, style = c("current", "legacy", "bangla", "map"),

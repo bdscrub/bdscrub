@@ -152,12 +152,71 @@
 #'   }
 #' @seealso [bd_phone_prefixes] for the operator table, [bd_clean()] to clean
 #'   a phone column in a data frame.
+#' @section What is read as a mobile number:
+#' After cleaning, a value must be a 10-digit national number that starts with
+#' 13, 14, 15, 16, 17, 18 or 19. All of these give `"01712345678"`:
+#' - `"01712345678"` (the usual local form);
+#' - `"+8801712345678"`, `"008801712345678"`, `"8801712345678"` (country code);
+#' - `"+880 1712-345678"`, `"017 1234 5678"`, `"(+880) 1712345678"`,
+#'   `"0171.234.5678"` (spaces, dashes, dots and brackets inside the number);
+#' - `"1712345678"` (the leading 0 dropped by a spreadsheet; see
+#'   `allow_missing_zero`);
+#' - `"'01712345678"` (the apostrophe Excel puts before text);
+#' - `"8801712345678.0"` (a number saved with ".0" by a spreadsheet);
+#' - the same number typed with Bangla digits;
+#' - `"Mobile: 01712345678"`, `"01712345678 (home)"` (words around the number).
+#'
+#' @section What is not a mobile number:
+#' The `note` column of the details table gives one of these reasons:
+#' - "too few digits" or "too many digits": for example `"0171234567"` or
+#'   `"017123456789"`. Nothing is cut or padded to make a number fit.
+#' - "not a mobile prefix (013 to 019)": for example `"01212345678"` or the
+#'   land line `"02-9123456"`.
+#' - "no digits": for example `"not given"`.
+#' - "Excel scientific notation: the digits are lost": `"1.71234E+09"`. The
+#'   spreadsheet rounded the number, so the last digits cannot be recovered;
+#'   go back to the original file and import the column as text.
+#' - "country code +881 (satellite phones) ...": see the `plus881` argument.
+#' - "not a mobile number": anything else.
+#'
+#' @section Several numbers in one cell:
+#' Numbers are separated at "/", ",", ";", "&", "|", the word "or", line
+#' breaks, and also when two complete numbers are separated only by spaces or
+#' words (`"01712345678 01812345678"`, `"Mob 0171... Home 0181..."`). The same
+#' number written twice counts once. `n_numbers` is the number of different
+#' valid numbers and `all_numbers` lists them in the order written. With the
+#' default `multiple = "na"` the result for such a cell is `NA`, because
+#' choosing one number is a decision about your data; `multiple = "first"`
+#' states that decision in your code.
+#'
+#' @section Good practice:
+#' - Read phone columns as text (`colClasses = "character"` in
+#'   [utils::read.csv()]), so that leading zeros and long numbers survive.
+#' - Use `details = TRUE` once on every new data set and tabulate `note`
+#'   (see the examples) before deciding how to treat invalid values.
+#' - A valid format does not mean the number exists or belongs to the
+#'   respondent.
 #' @examples
 #' x <- c("01712345678", "+880 1712-345678", "8801812345678", "1912345678",
 #'        "0171234567", "01712345678 / 01812345678", "+881712345678", NA)
 #' bd_phone(x, warn = FALSE)
 #' bd_phone(x, format = "e164", multiple = "first", warn = FALSE)
 #' bd_phone(x, details = TRUE, plus881 = TRUE)
+#'
+#' # Why values failed, as a table
+#' d <- bd_phone(c("0171234567", "01212345678", "not given", "1.71234E+09",
+#'                 "01712345678"), details = TRUE, warn = FALSE)
+#' table(d$note, useNA = "ifany")
+#'
+#' # Numbers stored as numbers, with ".0", and separated only by a space
+#' bd_phone(c(1712345678, 8801712345678))
+#' bd_phone(c("8801712345678.0", "01712345678 01812345678"), details = TRUE)
+#'
+#' # Bangla digits
+#' bd_phone(intToUtf8(0x09E6 + c(0, 1, 7, 1, 2, 3, 4, 5, 6, 7, 8)))
+#'
+#' # Stricter: require the leading 0 or the country code
+#' bd_phone(c("1712345678", "01712345678"), allow_missing_zero = FALSE, warn = FALSE)
 #' @export
 bd_phone <- function(x, format = c("local", "e164", "international"), details = FALSE,
                      multiple = c("na", "first"), allow_missing_zero = TRUE,
