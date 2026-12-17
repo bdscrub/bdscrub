@@ -6141,8 +6141,8 @@ bd_address <- function(x, district = NULL) {
     "crores?|cr|koti|\u0995\u09cb\u099f\u09bf",
     "billions?|bn",
     "millions?|mn",
-    "lakhs?|lacs?|lk|\u09b2\u09be\u0996|\u09b2\u0995\u09cd\u09b7",
-    "thousands?|hajar|hazar|k|\u09b9\u09be\u099c\u09be\u09b0"
+    "lakhs?|laakh|lacs?|lokkho|lokho|lk|\u09b2\u09be\u0996|\u09b2\u0995\u09cd\u09b7",
+    "thousands?|hajar|hazar|hajaar|hazaar|haajar|haazar|k|\u09b9\u09be\u099c\u09be\u09b0"
   ),
   # Units are powers of ten. The value is built as text such as "1.1e5" and
   # parsed once, which gives the nearest double to the exact amount;
@@ -6243,17 +6243,6 @@ bd_address <- function(x, district = NULL) {
   val[match(s, u)]
 }
 
-# Words that mark an approximate amount: about, approx(imately), around,
-# roughly, nearly, almost, "~", and the Bangla words praay and anumanik.
-.rough_regex <- paste0(
-  "(?i)(?<![a-z])(?:approx(?:imately)?[.]?|about|around|roughly|nearly|almost|apx)(?![a-z])|",
-  "[~\u2248]|\u09aa\u09cd\u09b0\u09be(?:\u09af\u09bc|\u09df)|\u0986\u09a8\u09c1\u09ae\u09be\u09a8\u09bf\u0995"
-)
-# A range: two parts with a number each, joined by a dash, "to" or the Bangla
-# word theke ("from").
-.range_regex <- paste0("^(.*[0-9].*?)\\s*(?:\\p{Pd}|\u2212|(?<![a-z])to(?![a-z])|",
-                       "\u09a5\u09c7\u0995\u09c7)\\s*(.*[0-9].*)$")
-
 # A time period after an amount ("per month", "monthly", the Bangla word
 # mase): it does not change the amount, so it is removed and noted.
 .period_regex <- paste0(
@@ -6270,6 +6259,129 @@ bd_address <- function(x, district = NULL) {
     s[has] <- sub(.period_regex, "", s[has], perl = TRUE)
   }
   list(s = s, what = what)
+}
+
+# Ranges, approximate amounts and open ranges ---------------------------------
+
+# Text prepared for the marker words below: English digits, lower case, the
+# ya with nukta always as two code points, o-kar and au-kar composed. Only
+# the marker words are found in this form; the amount itself is read by
+# .parse_amount(), which does its own normalisation.
+.amount_norm <- function(x) {
+  x <- tolower(.bn2en(x))
+  x <- gsub("\u09df", "\u09af\u09bc", x, fixed = TRUE)
+  .bn_compose(x)
+}
+
+# Word boundaries that work for English and Bangla letters.
+.wb <- "(?<![a-z\u0980-\u09ff])"
+.we <- "(?![a-z\u0980-\u09ff])"
+.words_regex <- function(words) {
+  paste0(.wb, "(?:", paste(words, collapse = "|"), ")", .we)
+}
+
+.unit_alt <- paste(.amount_units$pattern, collapse = "|")
+
+# A genitive ending after a number, a unit or the currency carries no value:
+# "20 hajarer beshi", "20000-er kom", "takar", and the Bangla "-er" and "-r"
+# endings. It is removed so that the words after it can be found.
+.genitive_regex <- paste0(
+  "([0-9]|(?<![a-z])(?:", .unit_alt, "|taka|tk|bdt)|\u099f\u09be\u0995\u09be)\\s*-?\\s*(?:e?r|\u098f\u09b0|\u09c7\u09b0|\u09b0)",
+  .we
+)
+
+# Words that join two amounts into a range when they stand between them:
+# "15k upto 20k", "15 porjonto 20 hajar", "15~20k".
+.join_regex <- paste0(
+  "([0-9]|(?<![a-z])(?:", .unit_alt, "))\\s*(?:up ?to|till|until|porjonto|porjanto|",
+  "projonto|porjnto|\u09aa\u09b0\u09cd\u09af\u09a8\u09cd\u09a4|~)\\s*(?=[-+]?[.]?[0-9])"
+)
+
+# A centre plus or minus a margin: "15k +/- 2k", "15000 plus minus 2000".
+.plus_minus_regex <- paste0(
+  "^(.*[0-9].*?)\\s*(?:\u00b1|\\+ ?/ ?-|\\+-|plus ?-?minus)\\s*([0-9].*)$"
+)
+
+# Approximate amounts: English, Banglish and Bangla words (see the help of
+# bd_amount() for the list), "~", the almost-equal sign and "-ish".
+.rough_words <- c(
+  "approx(?:imately|imate)?[.]?", "aprox(?:imately)?[.]?", "appro?x[.]?", "apprx",
+  "aprx", "appx", "apx", "about", "abt[.]?", "around", "arnd", "roughly", "nearly",
+  "almost", "close to", "circa", "ca[.]", "est(?:imated|imate|[.])",
+  "something like", "or so", "more or less", "give or take", "plus ?-?minus",
+  "praay", "praai", "praye", "prayi", "pray", "prai", "prae",
+  "anumanik", "onumanik", "anumani", "onumani", "anuman", "onuman",
+  "aandaje?", "andaje?", "andaze?", "motamuti", "motamoti", "mota muti",
+  "kachakachhi", "kachakachi", "kachakasi", "kasakasi",
+  "kom ?-?besh?i", "besh?i ?-?kom", "motoi", "moton", "moto",
+  "\u09aa\u09cd\u09b0\u09be\u09af\u09bc", "\u0986\u09a8\u09c1\u09ae\u09be\u09a8\u09bf\u0995", "\u0985\u09a8\u09c1\u09ae\u09be\u09a8", "\u0986\u09a8\u09cd\u09a6\u09be\u099c\u09c7?", "\u09ae\u09cb\u099f\u09be\u09ae\u09c1\u099f\u09bf", "\u0995\u09be\u099b\u09be\u0995\u09be\u099b\u09bf", "\u0995\u09ae ?-?\u09ac\u09c7\u09b6[\u09bf\u09c0]", "\u09ac\u09c7\u09b6[\u09bf\u09c0] ?-?\u0995\u09ae", "\u09ae\u09a4\u09cb", "\u09ae\u09a4\u09a8", "\u09ae\u09a4"
+)
+.rough_regex <- paste0(
+  .words_regex(.rough_words), "|~|\u2248|\u00b1|\\+ ?/ ?-|\\+-|(?<=[0-9khr])-?ish", .we
+)
+
+# Open ranges. Negated words first ("not less than", "kom na"), because
+# they contain the words of the other side.
+.least_neg_words <- c("not less than", "no less than", "kom ?(?:na|noy|nay)",
+                      "\u0995\u09ae ?(?:\u09a8\u09be|\u09a8\u09af\u09bc)")
+.most_neg_words <- c("not more than", "no more than", "not over", "not above",
+                     "besh?i ?(?:na|noy|nay)", "\u09ac\u09c7\u09b6[\u09bf\u09c0] ?(?:\u09a8\u09be|\u09a8\u09af\u09bc)")
+.least_words <- c(
+  "at ?least", "minimum", "min[.]?", "more than", "greater than", "higher than",
+  "upwards of", "and above", "or above", "and more", "or more", "and over",
+  "or over", "over", "above", "plus", "(?:theke|cheye|chaite|chete) ?besh?i",
+  "beshee", "besh?i", "upore", "upor", "kom ?pokkhe", "kompokhe", "ontoto",
+  "ontot", "antoto", "sorbonimno", "shorbonimno", "nunotomo", "nyunotomo",
+  "(?:\u09a5\u09c7\u0995\u09c7|\u099a\u09c7\u09af\u09bc\u09c7|\u099a\u09be\u0987\u09a4\u09c7) ?\u09ac\u09c7\u09b6[\u09bf\u09c0]", "\u09ac\u09c7\u09b6[\u09bf\u09c0]", "\u0989\u09aa\u09b0\u09c7", "\u0989\u09aa\u09b0", "\u0995\u09ae\u09aa\u0995\u09cd\u09b7\u09c7", "\u0985\u09a8\u09cd\u09a4\u09a4", "\u09b8\u09b0\u09cd\u09ac\u09a8\u09bf\u09ae\u09cd\u09a8", "\u09a8\u09cd\u09af\u09c2\u09a8\u09a4\u09ae"
+)
+.most_words <- c(
+  "at ?most", "maximum", "max[.]?", "less than", "lower than", "or less",
+  "and less", "and below", "or below", "and under", "or under", "under", "below",
+  "(?:theke|cheye|chaite|chete) ?kom", "kom", "niche", "nich", "onurdho",
+  "anurdho", "sorboccho", "shorboccho", "sorbochcho", "sorbocho",
+  "(?:\u09a5\u09c7\u0995\u09c7|\u099a\u09c7\u09af\u09bc\u09c7|\u099a\u09be\u0987\u09a4\u09c7) ?\u0995\u09ae", "\u0995\u09ae", "\u09a8\u09bf\u099a\u09c7", "\u09a8\u09c0\u099a\u09c7", "\u09b8\u09b0\u09cd\u09ac\u09cb\u099a\u09cd\u099a", "\u0985\u09a8\u09c2\u09b0\u09cd\u09a7\u09cd\u09ac", "\u0985\u09a8\u09c1\u09b0\u09cd\u09a7\u09cd\u09ac"
+)
+# Words that close a range ("15 theke 20 hajar porjonto"); with a single
+# amount they mean "at most" ("upto 20k").
+.close_words <- c("up ?to", "till", "until", "within", "porjonto", "porjanto",
+                  "projonto", "porjnto", "moddhei", "moddhe", "modhe", "\u09aa\u09b0\u09cd\u09af\u09a8\u09cd\u09a4", "\u09ae\u09a7\u09cd\u09af\u09c7\u0987", "\u09ae\u09a7\u09cd\u09af\u09c7")
+
+.least_neg_regex <- .words_regex(.least_neg_words)
+.most_neg_regex <- .words_regex(.most_neg_words)
+.least_regex <- paste0(.words_regex(.least_words), "|>=|\u2265|>|\\+\\s*$")
+.most_regex <- paste0(.words_regex(.most_words), "|<=|\u2264|<")
+.close_regex <- .words_regex(.close_words)
+
+# A range: two parts with a number each, joined by a dash, "to", "or" or the
+# Banglish and Bangla words theke, hote and ba.
+.range_regex <- paste0(
+  "^(.*[0-9].*?)\\s*(?:\\p{Pd}|\u2212|", .wb, "(?:to|theke|thake|hote|hoite|or|ba|",
+  "\u09a5\u09c7\u0995\u09c7|\u09b9\u09a4\u09c7|\u09ac\u09be)", .we, ")\\s*(.*[0-9].*)$"
+)
+
+# Find the marker words in `s`, remove them and say which were found.
+.take_marks <- function(s, regex) {
+  hit <- !is.na(s) & grepl(regex, s, perl = TRUE)
+  s[hit] <- gsub(regex, " ", s[hit], perl = TRUE)
+  list(s = s, hit = hit)
+}
+
+# The two ends of "A +/- B"; the unit of A is used for B when B has none.
+.plus_minus <- function(s) {
+  low <- high <- rep(NA_real_, length(s))
+  i <- which(!is.na(s) & grepl(.plus_minus_regex, s, perl = TRUE))
+  for (k in i) {
+    a_t <- sub(.plus_minus_regex, "\\1", s[k], perl = TRUE)
+    b_t <- sub(.plus_minus_regex, "\\2", s[k], perl = TRUE)
+    a <- .parse_amount(a_t)
+    if (.unit_of(b_t) == "" && .unit_of(a_t) != "") b_t <- paste(b_t, .unit_of(a_t))
+    b <- .parse_amount(b_t)
+    if (!is.na(a) && !is.na(b) && b > 0) {
+      low[k] <- a - b
+      high[k] <- a + b
+    }
+  }
+  list(low = low, high = high)
 }
 
 # The unit written in a piece of text ("" if none).
@@ -6291,22 +6403,39 @@ bd_address <- function(x, district = NULL) {
   out
 }
 
-# Amounts as ranges: low, high, approximate and a note for each value.
+.add_note <- function(note, i, text) {
+  note[i] <- ifelse(is.na(note[i]), text, paste0(note[i], "; ", text))
+  note
+}
+
+# One row per value: amount, low, high, type, approximate and note.
 .amount_details <- function(input) {
   n <- length(input)
   note <- rep(NA_character_, n)
   per <- .drop_period(input)
-  rough <- !is.na(per$s) & grepl(.rough_regex, per$s, perl = TRUE)
-  s <- per$s
-  s[rough] <- .squish(gsub(.rough_regex, " ", s[rough], perl = TRUE))
+  s <- .amount_norm(per$s)
+  s <- gsub("[()\\[\\]]", " ", s, perl = TRUE)
+  s <- gsub(.genitive_regex, "\\1", s, perl = TRUE)
+  s <- sub("^\\s*between\\s+(.*[0-9].*?)\\s+and\\s+(.*[0-9].*)$", "\\1 to \\2", s, perl = TRUE)
+  s <- gsub(.join_regex, "\\1 to ", s, perl = TRUE)
+  pm <- .plus_minus(s)
+  s[!is.na(pm$low)] <- NA_character_
+  r <- .take_marks(s, .rough_regex); s <- r$s; rough <- r$hit
+  m <- .take_marks(s, .least_neg_regex); s <- m$s; least <- m$hit
+  m <- .take_marks(s, .most_neg_regex); s <- m$s; most <- m$hit
+  m <- .take_marks(s, .least_regex); s <- m$s; least <- least | m$hit
+  m <- .take_marks(s, .most_regex); s <- m$s; most <- most | m$hit
+  m <- .take_marks(s, .close_regex); s <- m$s; close <- m$hit
+  s <- .squish(s)
+  s[close] <- sub("\\s+and\\s+", " to ", s[close], perl = TRUE)
+
   single <- .parse_amount(s)
   low <- high <- single
-  s_en <- .bn2en(s)
-  try <- which(is.na(single) & !is.na(s_en) &
-                 grepl(.range_regex, s_en, perl = TRUE, ignore.case = TRUE))
+  is_range <- rep(FALSE, n)
+  try <- which(is.na(single) & !is.na(s) & grepl(.range_regex, s, perl = TRUE))
   for (i in try) {
-    lo_t <- sub(.range_regex, "\\1", s_en[i], perl = TRUE, ignore.case = TRUE)
-    hi_t <- sub(.range_regex, "\\2", s_en[i], perl = TRUE, ignore.case = TRUE)
+    lo_t <- sub(.range_regex, "\\1", s[i], perl = TRUE)
+    hi_t <- sub(.range_regex, "\\2", s[i], perl = TRUE)
     lo <- .parse_amount(lo_t)
     hi <- .parse_amount(hi_t)
     # "15-20k": a unit only at the upper end is meant for both ends.
@@ -6321,21 +6450,49 @@ bd_address <- function(x, district = NULL) {
     if (!is.na(lo) && !is.na(hi) && lo < hi) {
       low[i] <- lo
       high[i] <- hi
-      note[i] <- if (is.na(note[i])) "a range" else paste0("a range; ", note[i])
+      is_range[i] <- TRUE
     } else if (!is.na(lo) && !is.na(hi)) {
       note[i] <- "range with the lower end not below the upper end"
     }
   }
-  approx <- rough & !is.na(low)
-  note[approx] <- ifelse(is.na(note[approx]), "approximate", paste0("approximate; ", note[approx]))
-  bad <- is.na(low) & .nonblank(input) & is.na(note)
-  note[bad] <- .amount_reason(s[bad])
-  pn <- !is.na(per$what) & !is.na(low)
-  note[pn] <- ifelse(is.na(note[pn]), paste0("\"", per$what[pn], "\" ignored"),
-                     paste0(note[pn], "; \"", per$what[pn], "\" ignored"))
-  exact <- ifelse(!is.na(low) & low == high & !approx, low, NA_real_)
-  data.frame(input = input, amount = exact, low = low, high = high,
-             approximate = ifelse(.nonblank(input), approx, NA), note = note,
+  pmi <- !is.na(pm$low)
+  low[pmi] <- pm$low[pmi]
+  high[pmi] <- pm$high[pmi]
+  is_range[pmi] <- TRUE
+
+  read <- !is.na(low)
+  type <- rep(NA_character_, n)
+  amount <- rep(NA_real_, n)
+  # Both kinds of open-range words, or open-range words on a range: refused.
+  clash <- read & ((least & most) | (is_range & (least | most)))
+  open_least <- read & !clash & least & !most
+  open_most <- read & !clash & !least & (most | (close & !is_range))
+  rng <- read & !clash & is_range & !open_least & !open_most
+  one <- read & !clash & !is_range & !open_least & !open_most
+
+  type[one] <- ifelse(rough[one], "approximate", "exact")
+  amount[one] <- low[one]
+  type[rng] <- "range"
+  amount[rng] <- (low[rng] + high[rng]) / 2
+  type[open_least] <- "at least"
+  high[open_least] <- NA_real_
+  type[open_most] <- "at most"
+  low[open_most] <- NA_real_
+  low[clash] <- high[clash] <- NA_real_
+
+  note <- .add_note(note, rough & read & !clash, "approximate")
+  note[rng & !pmi] <- ifelse(is.na(note[rng & !pmi]), "a range; amount is the midpoint",
+                             paste0("a range; amount is the midpoint; ", note[rng & !pmi]))
+  note[pmi] <- "a range written as centre +/- margin; amount is the centre"
+  note <- .add_note(note, open_least, "open range (at least); no single amount")
+  note <- .add_note(note, open_most, "open range (at most); no single amount")
+  note[clash] <- "words for 'at least' or 'at most' that do not fit the amount"
+  bad <- !read & .nonblank(input) & is.na(note)
+  note[bad] <- .amount_reason(per$s[bad])
+  pn <- !is.na(per$what) & read & !clash
+  note <- .add_note(note, pn, paste0("\"", per$what, "\" ignored")[pn])
+  data.frame(input = input, amount = amount, low = low, high = high, type = type,
+             approximate = ifelse(.nonblank(input), rough & read & !clash, NA), note = note,
              stringsAsFactors = FALSE)
 }
 
@@ -6343,13 +6500,27 @@ bd_amount <- function(x, details = FALSE, warn = TRUE) {
   .check_flag(details, "details")
   .check_flag(warn, "warn")
   input <- .as_utf8_chr(x)
-  if (!details) {
-    out <- .parse_amount(.drop_period(input)$s)
-    .warn_invalid(sum(is.na(out) & .nonblank(input)), "read as exact amounts", warn)
-    return(out)
+  # Read each distinct value once; survey columns repeat values a lot.
+  u <- unique(input)
+  d <- .amount_details(u)[match(input, u), , drop = FALSE]
+  d$input <- input
+  .warn_invalid(sum(is.na(d$amount) & is.na(d$type) & .nonblank(input)), "read as amounts", warn)
+  if (isTRUE(warn)) {
+    k <- c(range = sum(d$type %in% "range"),
+           approximate = sum(d$type %in% "approximate"),
+           open = sum(d$type %in% c("at least", "at most")))
+    if (any(k > 0)) {
+      parts <- c(if (k[["range"]]) sprintf("%d range%s (midpoint returned)", k[["range"]],
+                                           if (k[["range"]] > 1) "s" else ""),
+                 if (k[["approximate"]]) sprintf("%d approximate amount%s", k[["approximate"]],
+                                                 if (k[["approximate"]] > 1) "s" else ""),
+                 if (k[["open"]]) sprintf("%d open range%s (NA)", k[["open"]],
+                                          if (k[["open"]] > 1) "s" else ""))
+      message(paste(parts, collapse = ", "),
+              ". Use details = TRUE to see which values these are.")
+    }
   }
-  d <- .amount_details(input)
-  .warn_invalid(sum(is.na(d$low) & .nonblank(input)), "read as amounts", warn)
+  if (!details) return(d$amount)
   .as_tbl(d)
 }
 
@@ -6438,7 +6609,7 @@ bd_taka <- function(x, digits = 0, prefix = "", suffix = "", bangla = FALSE) {
   }
   if (type == "amount") {
     d <- bd_amount(x, details = TRUE, warn = FALSE)
-    return(list(value = d$amount, extra = NULL, reason = d$note))
+    return(list(value = d$amount, extra = list(amount_type = d$type), reason = d$note))
   }
   if (type == "number") {
     v <- bd_number(x, warn = FALSE)

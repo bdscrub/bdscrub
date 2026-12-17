@@ -23,7 +23,7 @@
 #              cell was empty or a missing-value marker);
 #   flagged    the cleaned value is NA although there was a true value: the
 #              function refused to guess (for example a typing error too
-#              far from any name, or "15-20k" in the exact-amount column).
+#              far from any name, or digits grouped wrongly as in "Tk 25,00").
 #              These are listed by bd_check(details = TRUE) for fixing by hand;
 #   wrong      the cleaned value is a different value. This is the dangerous
 #              kind of error; it should be (close to) zero.
@@ -103,12 +103,18 @@ cat("\n== 3. bd_number() and bd_amount() ==\n")
 age <- bd_number(bd_missing(survey$age), warn = FALSE)
 res <- score(age, key$age, "age")
 inc <- bd_amount(bd_missing(survey$monthly_income), details = TRUE, warn = FALSE)
-res <- score(inc$amount, key$income, "income, exact amount")
-show_wrong(res, input = survey$monthly_income, got = inc$amount, want = key$income)
+# The true amount: the exact value, the midpoint of a range, or the amount
+# written for an approximate value (the midpoint is what bd_amount() returns).
+want_inc <- ifelse(key$income == "" & key$income_low != "",
+                   (as.numeric(key$income_low) + as.numeric(key$income_high)) / 2,
+                   suppressWarnings(as.numeric(key$income)))
+want_inc <- ifelse(is.na(want_inc), "", format(want_inc, scientific = FALSE, trim = TRUE))
+res <- score(inc$amount, want_inc, "income (midpoint of ranges)")
+show_wrong(res, input = survey$monthly_income, got = inc$amount, want = want_inc)
 score(inc$low, key$income_low, "income, lower end")
 score(inc$high, key$income_high, "income, upper end")
-cat("Ranges:", sum(inc$low < inc$high, na.rm = TRUE),
-    "  approximate:", sum(inc$approximate, na.rm = TRUE), "\n")
+cat("How the incomes were written:\n")
+print(table(inc$type, useNA = "ifany"))
 cat("Formatted back with lakh grouping:\n")
 print(utils::head(bd_taka(inc$amount[!is.na(inc$amount) & inc$amount >= 1e5], prefix = "Tk "), 5))
 
