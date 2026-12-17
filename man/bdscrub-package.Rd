@@ -36,7 +36,7 @@ tibbles when the tibble package is installed.
 Authors:
 \itemize{
   \item Ishtiaq Mahmud Fahim \email{imfahim28@isrt.ac.bd}
-  \item Humaira Kashmi
+  \item Humaira Kashmi \email{hkashmi28@isrt.ac.bd}
 }
 
 }
