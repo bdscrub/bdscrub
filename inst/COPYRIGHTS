@@ -16,9 +16,13 @@ Only names, codes and their relations (facts) were taken from them.
    (columns map_name and pcode of bd_thanas, district_map of bd_districts)
    Source: administrative boundaries of the Bangladesh Bureau of Statistics
    (BBS) as distributed on the Humanitarian Data Exchange (HDX), taken from
-   the CRAN package 'bangladesh' (Hossain, 2022).
-   Licence: as stated on the HDX dataset page (to be confirmed and named
-   here before the CRAN submission).
+   the CRAN package 'bangladesh' (Hossain, 2022). Dataset: "Bangladesh -
+   Subnational Administrative Boundaries" (cod-ab-bgd), source Bangladesh
+   Bureau of Statistics (BBS), published by OCHA on HDX,
+   https://data.humdata.org/dataset/cod-ab-bgd.
+   Licence: Creative Commons Attribution for Intergovernmental
+   Organisations (CC BY-IGO), as stated on the HDX dataset page (checked
+   17 December 2026). This notice is the attribution.
 
 3. List of thanas (rural thanas = upazilas)
    Checked against "Upazilas of Bangladesh", Wikipedia,
