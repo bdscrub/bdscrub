@@ -45,9 +45,21 @@ bd_number(c("1,25,000", " 34 ", "34 years"), warn = FALSE)
 bd_taka(c(125000, 12500000), prefix = "Tk ")
 ```
 
-Ranges and approximate amounts are not exact amounts, so they are `NA` in the
-plain result; `details = TRUE` keeps their lower and upper ends for the
-analysis to decide.
+A range gives its midpoint and an approximate amount gives the number written;
+open ranges ("25k+", "upto 50000") have no single amount and are `NA`.
+`details = TRUE` says how each value was written (`type`) and keeps the ends of
+ranges. The words are read in English, Banglish and Bangla:
+
+```{r}
+y <- c("15 theke 20 hajar", "15 hajar er moto", "prai 2 lakh", "20k kom beshi",
+       "between 10k and 12k", "25k+", "20 hajarer beshi", "upto 50000")
+d <- bd_amount(y, details = TRUE, warn = FALSE)
+d[, c("input", "amount", "low", "high", "type", "approximate")]
+```
+
+The midpoint is an imputation: report how many values were ranges
+(`table(d$type)`), and where the ranges are wide analyse `low` and `high` with
+an interval method instead.
 
 ## Place names
 
