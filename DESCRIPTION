@@ -3,7 +3,7 @@ Title: Clean Bangladesh-Specific Data Fields
 Version: 1.0.0
 Authors@R: 
     c(person("Ishtiaq Mahmud", "Fahim", , "imfahim28@isrt.ac.bd", role = c("aut", "cre")),
-      person("Humaira", "Kashmi", role = "aut"))
+      person("Humaira", "Kashmi", , "hkashmi28@isrt.ac.bd", role = "aut"))
 Description: Cleans the fields that make Bangladeshi survey and
     administrative data messy. Reads mobile numbers in any format (also
     several per cell), money amounts written with lakh, crore, Bangla

@@ -1,3 +1,15 @@
+## Resubmission
+
+This is a resubmission. In this version I have:
+
+* removed the link to the Bangla Wikipedia main page (https://bn.wikipedia.org)
+  from the help page of bd_districts; it redirected (status 301) and was
+  reported by the incoming pre-tests. The source is now named in plain text.
+
+The other parts of the pre-test NOTE are "New submission" and the words
+explained below (thana, upazila, lakh, crore, Bangla), which are spelled
+correctly.
+
 ## R CMD check results
 
 0 errors | 0 warnings | 0 notes
@@ -7,15 +19,15 @@
   in the data. The data sets contain the official Bangla (Bengali-script)
   names of the districts and divisions of Bangladesh, stored as UTF-8; they
   are an intended part of the data.
+* Words in the DESCRIPTION that a spell check may flag are correct:
+  "thana" and "upazila" are Bangladeshi administrative units, "lakh" and
+  "crore" are Bangladeshi number units (100,000 and 10,000,000), and
+  "Bangla" is the Bengali language.
 
 ## Test environments
 
-* local Windows 11, R 4.6.1 (R CMD check --as-cran): OK
-<!-- Add one line for each service after you have run it, for example:
-* win-builder, R-devel: OK
-* win-builder, R-release: OK
-* macOS builder, R-release: OK
--->
+* local Windows 11, R 4.6.1 (R CMD check --as-cran): Status OK
+* local Linux, R 4.5.3 (R CMD check --as-cran): OK
 
 ## Data sources
 
