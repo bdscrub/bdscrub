@@ -50,8 +50,9 @@ test_that("trailing decimal point and wrong grouping", {
 test_that("ambiguous text becomes NA with a warning", {
   x <- c("100 200", "about 5 lakh", "5-10 lakh", "25 lakh 1 crore", "lakh",
          "1 crore -5 lakh", "", NA, "12 kg")
-  expect_warning(out <- bd_amount(x), "7 non-missing values")
-  expect_true(all(is.na(out)))
+  expect_warning(out <- suppressMessages(bd_amount(x)), "5 non-missing values")
+  # "about 5 lakh" is approximate and "5-10 lakh" a range: both are read
+  expect_identical(out, c(NA, 5e5, 7.5e5, rep(NA, 6)))
 })
 
 test_that("lakh grouping is formatted correctly", {

@@ -13,7 +13,7 @@ test_that("phone numbers separated only by spaces, and '.0' from spreadsheets", 
 test_that("a time period after an amount is ignored and noted", {
   x <- c("5000 taka per month", "Tk 25,000/month", "1.5 lakh yearly", "20000 monthly",
          "15-20k per month")
-  expect_equal(bd_amount(x, warn = FALSE), c(5000, 25000, 150000, 20000, NA))
+  expect_equal(bd_amount(x, warn = FALSE), c(5000, 25000, 150000, 20000, 17500))
   d <- bd_amount(x, details = TRUE)
   expect_match(d$note[1], "\"per month\" ignored")
   expect_equal(c(d$low[5], d$high[5]), c(15000, 20000))

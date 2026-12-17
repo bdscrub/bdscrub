@@ -14,7 +14,7 @@ test_that("bd_check counts valid, invalid and missing values", {
   res <- suppressWarnings(bd_check(df, spec, district = "zila"))
   expect_identical(res$column, names(spec))
   expect_identical(res$n_missing, c(1L, 0L, 0L, 1L, 1L))
-  expect_identical(res$n_invalid, c(2L, 1L, 0L, 1L, 1L))
+  expect_identical(res$n_invalid, c(2L, 1L, 0L, 0L, 1L))
   expect_identical(res$n_valid + res$n_invalid + res$n_missing, rep(5L, 5))
 })
 
@@ -32,7 +32,8 @@ test_that("bd_clean adds the cleaned columns", {
   expect_identical(out$zila_clean, c("Chattogram", "Jashore", "Dhaka", NA, "Chapai Nawabganj"))
   expect_identical(out$thana_clean, c("Double Mooring", "Jashore Sadar", "Ashulia", "Savar", "Shibganj"))
   expect_false("thana_upazila" %in% names(out))
-  expect_identical(out$income_clean, c(25000, 150000, NA, 30000, NA))
+  expect_identical(out$income_clean, c(25000, 150000, 17500, 30000, NA))
+  expect_identical(out$income_amount_type, c("exact", "exact", "range", "exact", NA))
   expect_identical(out$address_district[1:3], c("Chattogram", "Jashore", "Dhaka"))
   expect_true(all(c("address_postcode", "address_thana", "address_division",
                     "address_status") %in% names(out)))

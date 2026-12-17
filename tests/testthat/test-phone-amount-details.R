@@ -30,10 +30,12 @@ test_that("ranges and approximate amounts in bd_amount(details = TRUE)", {
   a <- bd_amount(x, details = TRUE, warn = FALSE)
   expect_equal(a$low, c(15000, 15000, 15000, 5e5, 30000, 2e5, NA, NA, NA, 25000, -5000, NA, NA, NA))
   expect_equal(a$high, c(20000, 20000, 20000, 5e5, 30000, 3e5, NA, NA, NA, 25000, -5000, NA, NA, NA))
-  expect_identical(a$amount[c(1, 4, 10, 11)], c(NA, NA, 25000, -5000))
+  expect_identical(a$amount[c(1, 4, 10, 11)], c(17500, 5e5, 25000, -5000))
+  expect_identical(a$type, c("range", "range", "range", "approximate", "approximate", "range",
+                             NA, NA, NA, "exact", "exact", NA, NA, NA))
   expect_identical(a$approximate, c(FALSE, FALSE, FALSE, TRUE, TRUE, FALSE, FALSE, FALSE, FALSE,
                                     FALSE, FALSE, FALSE, NA, NA))
-  expect_identical(a$note[c(3, 7, 8, 9, 12)], c("a range; unit of the upper end used for both ends",
+  expect_identical(a$note[c(3, 7, 8, 9, 12)], c("a range; amount is the midpoint; unit of the upper end used for both ends",
     "parts that do not add up (for example 12 hajar 1335)", "commas in unusual places",
     "no number", "range with the lower end not below the upper end"))
   single <- c("Tk 1,25,000", "1.5 lakh", "BDT 1 crore 20 lakh", "30000/-")
