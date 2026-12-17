@@ -43,7 +43,7 @@
 #'   changed", 2 April 2018.
 #' - Bangla names: the local-language names in ISO 3166-2:BD, checked
 #'   against the district lists on Bengali Wikipedia
-#'   (<https://bn.wikipedia.org>) in October 2026. The two sources agree
+#'   (bn.wikipedia.org) in October 2026. The two sources agree
 #'   exactly for 57 districts; for Madaripur, Munshiganj and Rangamati they
 #'   differ only in spelling, and both spellings are accepted when
 #'   matching. The names of the four districts of Mymensingh division were
